@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace YaoVpn.Core;
 
-/// <summary>Build application-owned tunnel policy for sing-box 1.14.4. Provider policy is never imported.</summary>
+/// <summary>Build application-owned tunnel policy for sing-box 1.14.8. Provider policy is never imported.</summary>
 public static class ConfigBuilder
 {
     public const string VpnHealthHost = "connectivitycheck.gstatic.com";
@@ -58,6 +58,11 @@ public static class ConfigBuilder
         // This independent egress measurement must not accidentally measure a
         // user-selected direct route at the general IP-check website.
         routeRules.Add(new { domain = new[] { VpnHealthHost, VpnDiagnosticHost }, action = "route", outbound = "vpn" });
+        // Some VPN exits have no working IPv6 connectivity. Windows still issues
+        // explicit AAAA queries in TUN mode even with prefer_ipv4, so return an
+        // empty successful answer for names routed through the VPN. This lets
+        // dual-stack clients use the working IPv4 path without leaking directly.
+        if (tun) dnsRules.Add(new { domain = new[] { VpnHealthHost, VpnDiagnosticHost }, query_type = new[] { "AAAA" }, action = "predefined", rcode = "NOERROR" });
         dnsRules.Add(new { domain = new[] { VpnHealthHost, VpnDiagnosticHost }, action = "route", server = "secure-dns" });
         // First match wins. A specific subdomain must override a parent suffix even
         // when the rules live in opposite user-selected groups.
@@ -67,13 +72,18 @@ public static class ConfigBuilder
         foreach (var suffix in automatic ? Enumerable.Empty<(string Domain, string Route)>() : suffixes)
         {
             routeRules.Add(new { domain_suffix = new[] { suffix.Domain }, action = "route", outbound = suffix.Route });
+            if (tun && suffix.Route == "vpn")
+                dnsRules.Add(new { domain_suffix = new[] { suffix.Domain }, query_type = new[] { "AAAA" }, action = "predefined", rcode = "NOERROR" });
             dnsRules.Add(new { domain_suffix = new[] { suffix.Domain }, action = "route", server = suffix.Route == "vpn" ? "secure-dns" : "bootstrap" });
         }
         if (automatic)
         {
             routeRules.Add(new { rule_set = new[] { AutomaticRuleTag }, action = "route", outbound = "vpn" });
+            if (tun) dnsRules.Add(new { rule_set = new[] { AutomaticRuleTag }, query_type = new[] { "AAAA" }, action = "predefined", rcode = "NOERROR" });
             dnsRules.Add(new { rule_set = new[] { AutomaticRuleTag }, action = "route", server = "secure-dns" });
         }
+        else if (tun && policy.DefaultRoute == "vpn")
+            dnsRules.Add(new { query_type = new[] { "AAAA" }, action = "predefined", rcode = "NOERROR" });
 
         var inbounds = new List<object>();
         if (tun)

@@ -7,12 +7,12 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 # Update these pins together only after checking the official release checksums.
-$CoreVersion = '1.14.4'
-$ArchiveUri = [uri]'https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-windows-amd64.zip'
-$ArchiveSha256 = '99185d75d314a07dbba4a130c8ad986cbeb629a07927975636b341ca61f991df'
-$LicenseUri = [uri]'https://raw.githubusercontent.com/SagerNet/sing-box/v1.14.4/LICENSE'
+$CoreVersion = '1.14.8'
+$ArchiveUri = [uri]'https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-windows-amd64.zip'
+$ArchiveSha256 = '2d92eebbfe43cba7830eabac506309a97bf7ba6b2e8ba54543dc49baf3fb84f6'
+$LicenseUri = [uri]'https://raw.githubusercontent.com/SagerNet/sing-box/v1.14.8/LICENSE'
 $LicenseSha256 = '650d5e3b99a446fb38e820fa87a49562e0c79eab868fff58618ac487a58e554c'
-$ExpectedEntry = 'sing-box-1.14.4-windows-amd64/sing-box.exe'
+$ExpectedEntry = 'sing-box-1.14.8-windows-amd64/sing-box.exe'
 $RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $RuntimeDirectory = Join-Path $RepositoryRoot 'runtime'
 $Destination = Join-Path $RuntimeDirectory 'sing-box.exe'

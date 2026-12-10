@@ -113,8 +113,8 @@ internal static class AutomaticRoutingTests
             config["outbounds"]![0] = new JsonObject { ["type"] = "direct", ["tag"] = "vpn", ["connect_timeout"] = "2s" };
             config["route"]!.AsObject().Remove("auto_detect_interface");
             if (config["dns"]!["final"]!.GetValue<string>() != "bootstrap"
-                || config["dns"]!["rules"]![1]!["rule_set"]![0]!.GetValue<string>() != ConfigBuilder.AutomaticRuleTag
-                || config["dns"]!["rules"]![1]!["server"]!.GetValue<string>() != "secure-dns")
+                || !config["dns"]!["rules"]!.AsArray().Any(rule => rule?["rule_set"]?[0]?.GetValue<string>() == ConfigBuilder.AutomaticRuleTag
+                    && rule?["server"]?.GetValue<string>() == "secure-dns"))
                 throw new Exception("Automatic DNS did not share the learned routing set.");
             await File.WriteAllTextAsync(configPath, config.ToJsonString(), timeout.Token);
             var start = CoreProcess.CreateStartInfo(configPath, directory);

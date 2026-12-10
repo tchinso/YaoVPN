@@ -22,6 +22,7 @@ public static class ServerCatalog
         ("HK", ["香港", "홍콩", "HONG KONG", "HONGKONG", "HKG"]),
         ("SG", ["新加坡", "新嘉坡", "싱가포르", "SINGAPORE", "SGP"]),
         ("TW", ["台湾", "台灣", "臺灣", "타이완", "대만", "TAIWAN", "TWN"]),
+        ("MY", ["马来西亚", "馬來西亞", "말레이시아", "MALAYSIA", "MYS"]),
         ("US", ["美国", "美國", "미국", "UNITED STATES", "USA"]),
         ("KR", ["韩国", "韓國", "한국", "KOREA", "KOR"]),
         ("GB", ["英国", "英國", "영국", "UNITED KINGDOM", "BRITAIN", "UK", "GBR"]),
@@ -34,6 +35,27 @@ public static class ServerCatalog
 
     public static bool IsInformation(string? displayName) => displayName != null && displayName.Length <= 160 && Information.IsMatch(displayName);
 
+    /// <summary>Render known provider notices without treating them as connection endpoints.</summary>
+    public static string FormatInformation(string displayName)
+    {
+        if (!IsInformation(displayName)) throw new ArgumentException("Not subscription information.", nameof(displayName));
+        var separator = displayName.IndexOfAny(['：', ':']);
+        if (separator < 0) return displayName;
+        var label = displayName[..separator].Trim();
+        var value = displayName[(separator + 1)..].Trim();
+        if (value.Length == 0) return displayName;
+        if (label.Contains("重置", StringComparison.Ordinal))
+        {
+            var days = Regex.Match(value, @"^(\d+)\s*天$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(30));
+            return days.Success ? $"다음 트래픽 초기화: {days.Groups[1].Value}일 후" : "다음 트래픽 초기화: " + value;
+        }
+        if (label.Contains("到期", StringComparison.Ordinal) || label.Contains("過期", StringComparison.Ordinal)
+            || label.Contains("过期", StringComparison.Ordinal)) return "구독 만료일: " + value;
+        if (label.Contains("流量", StringComparison.Ordinal) && (label.Contains("剩", StringComparison.Ordinal)
+            || label.Contains("余", StringComparison.Ordinal) || label.Contains("餘", StringComparison.Ordinal))) return "남은 트래픽: " + value;
+        return displayName;
+    }
+
     public static string? GetCountryCode(VpnNode node) => GetCountryCode(node.DisplayName);
 
     public static string? GetCountryCode(string? displayName)
@@ -45,6 +67,9 @@ public static class ServerCatalog
         if (flags.Length > 0) return flags.Length == 1 ? flags[0].Code : null;
         var matches = Countries.Where(country => HasToken(displayName, country.Code)
             || country.Names.Any(name => name.Any(c => c > 127) ? displayName.Contains(name, StringComparison.OrdinalIgnoreCase) : HasToken(displayName, name))).ToArray();
+        // Providers often label Hong Kong as "中国香港"; both belong to the same
+        // display group, and the more specific label is useful for egress checks.
+        if (matches.Length == 2 && matches.Any(country => country.Code == "CN") && matches.Any(country => country.Code == "HK")) return "HK";
         return matches.Length == 1 ? matches[0].Code : null;
     }
 
@@ -76,14 +101,14 @@ public static class ServerCatalog
 
     public static string CountryName(string? code) => code switch
     {
-        "JP" => "일본", "CN" => "중국", "HK" => "홍콩", "SG" => "싱가포르", "TW" => "대만", "US" => "미국",
+        "JP" => "일본", "CN" => "중국", "HK" => "홍콩", "SG" => "싱가포르", "TW" => "대만", "MY" => "말레이시아", "US" => "미국",
         "KR" => "한국", "GB" => "영국", "DE" => "독일", "AU" => "호주", "CA" => "캐나다", "FR" => "프랑스", "NL" => "네덜란드",
         null => "미확인", _ => code
     };
 
-    private static int Priority(string? code, bool info) => info ? 0 : code switch { "JP" => 1, "CN" or "HK" => 2, "SG" => 3, _ => 4 };
+    private static int Priority(string? code, bool info) => info ? 0 : code switch { "JP" => 1, "TW" => 2, "CN" or "HK" => 3, "SG" => 4, "MY" => 5, _ => 6 };
     private static string Group(string? code, bool info) => info ? "남은 사용량 / 구독 안내" : Priority(code, false) switch
-    { 1 => "일본", 2 => "중국 / 홍콩", 3 => "싱가포르", _ => "기타" };
+    { 1 => "일본", 2 => "대만", 3 => "중국 / 홍콩", 4 => "싱가포르", 5 => "말레이시아", _ => "기타" };
 
     private static bool HasToken(string value, string token)
     {

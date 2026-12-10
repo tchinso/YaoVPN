@@ -16,7 +16,14 @@
             </StackPanel>
             <Button x:Name="RulesWindowButton" Content="사이트 규칙 · 통신 로그 ↗" Click="RulesWindowButton_Click" HorizontalAlignment="Right" Padding="15,10" AutomationProperties.Name="사이트 규칙 및 통신 로그 창 열기"/>
         </Grid>
-        <StackPanel Grid.Row="1" Margin="0,17,0,17"><TextBlock Text="연결할 서버와 실제 출구를 한눈에." FontSize="21" FontWeight="SemiBold"/><TextBlock Text="서버 이름의 국가는 공급자 표시입니다. 연결 후 실제 VPN 출구 국가를 따로 확인합니다." Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/></StackPanel>
+        <StackPanel Grid.Row="1" Margin="0,17,0,17">
+            <TextBlock Text="연결할 서버와 실제 출구를 한눈에." FontSize="21" FontWeight="SemiBold"/>
+            <TextBlock Text="서버 이름의 국가는 공급자 표시입니다. 연결 후 실제 VPN 출구 국가를 따로 확인합니다." Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            <ItemsControl x:Name="SubscriptionInfoPanel" Visibility="Collapsed" Margin="0,10,0,0" AutomationProperties.Name="구독 사용량 및 갱신 정보">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate><Border Background="#17312F" BorderBrush="#31514D" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,5"><TextBlock Text="{Binding}" Foreground="#BCEBDD" FontSize="11" MaxWidth="270" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"/></Border></DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions><ColumnDefinition Width="0.85*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1.15*"/></Grid.ColumnDefinitions>
             <Border Background="#142135" BorderBrush="#24334A" BorderThickness="1" CornerRadius="18" Padding="22,18">
@@ -35,7 +42,7 @@
                 <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel><TextBlock Text="연결 방식" FontSize="14" FontWeight="SemiBold"/><ComboBox x:Name="ConnectionModeBox" SelectedIndex="1" Margin="0,7,0,0" SelectionChanged="ConnectionModeBox_SelectionChanged" AutomationProperties.Name="VPN 연결 방식"><ComboBoxItem Content="앱 프록시 · 관리자 권한 없음"/><ComboBoxItem Content="전체 시스템 TUN · 관리자 권한 필요"/></ComboBox><TextBlock x:Name="ConnectionModeHint" Text="전체 시스템 IPv4·IPv6/UDP 적용 · 관리자 권한 필요" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" LineHeight="17" Margin="0,6,0,0"/></StackPanel>
                     <StackPanel Grid.Row="1" Margin="0,13,0,0"><TextBlock Text="연결할 서버" FontSize="14" FontWeight="SemiBold"/>
-                        <ComboBox x:Name="ServerBox" Margin="0,7,0,0" DisplayMemberPath="DisplayName" SelectionChanged="ServerBox_SelectionChanged" AutomationProperties.Name="VPN 서버 선택" ToolTip="남은 사용량 → 일본 → 중국·홍콩 → 싱가포르 → 기타 순서"><ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="IsEnabled" Value="{Binding IsConnectable}"/><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.58"/></Trigger></Style.Triggers></Style></ComboBox.ItemContainerStyle></ComboBox>
+                        <ComboBox x:Name="ServerBox" Margin="0,7,0,0" DisplayMemberPath="DisplayName" SelectionChanged="ServerBox_SelectionChanged" AutomationProperties.Name="VPN 서버 선택" ToolTip="일본 → 대만 → 중국·홍콩 → 싱가포르 → 말레이시아 → 기타 순서"><ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="IsEnabled" Value="{Binding IsConnectable}"/><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.58"/></Trigger></Style.Triggers></Style></ComboBox.ItemContainerStyle></ComboBox>
                         <TextBlock x:Name="ServerHint" Text="아직 불러온 서버가 없습니다." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" LineHeight="17" Margin="0,6,0,0"/><TextBlock x:Name="ServerRegionText" Text="연결할 서버를 선택하세요." Foreground="#C7D3E2" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Row="2" Margin="0,13,0,0"><TextBlock Text="HTTPS 구독 주소" FontSize="14" FontWeight="SemiBold"/><Grid Margin="0,7,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><PasswordBox x:Name="SubscriptionBox" Background="#0D1929" Foreground="#EDF3F8" BorderBrush="#34455E" BorderThickness="1" Padding="10,10" FontSize="13" PasswordChar="●" AutomationProperties.Name="구독 주소 (숨김)" ToolTip="구독 주소는 화면에서 숨겨집니다"/><Button x:Name="RefreshButton" Grid.Column="1" Content="불러오기" Click="RefreshButton_Click" Padding="13,9" Margin="8,0,0,0" Background="#69E3C2" Foreground="#102C2A" BorderBrush="#69E3C2"/></Grid></StackPanel>

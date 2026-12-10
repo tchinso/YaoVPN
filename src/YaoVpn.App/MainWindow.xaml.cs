@@ -230,7 +230,10 @@ public partial class MainWindow : Window
     {
         var previousId = (ServerBox.SelectedItem as ServerEntry)?.Node.Id;
         var entries = ServerCatalog.Create(result.Nodes);
-        ServerBox.ItemsSource = entries;
+        var notices = entries.Where(entry => !entry.IsConnectable).Select(entry => ServerCatalog.FormatInformation(entry.DisplayName)).ToArray();
+        SubscriptionInfoPanel.ItemsSource = notices;
+        SubscriptionInfoPanel.Visibility = notices.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        ServerBox.ItemsSource = entries.Where(entry => entry.IsConnectable).ToArray();
         ServerBox.SelectedItem = ServerCatalog.SelectDefault(entries, previousId);
         var count = entries.Count(entry => entry.IsConnectable);
         ServerHint.Text = count == 0 ? "연결 가능한 서버가 없습니다. 구독을 확인해 주세요."

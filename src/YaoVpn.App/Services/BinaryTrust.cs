@@ -4,9 +4,9 @@ namespace YaoVpn.App.Services;
 
 public static class BinaryTrust
 {
-    public const string Version = "1.14.4";
+    public const string Version = "1.14.8";
     // Replaced only after validating the pinned official release archive.
-    public const string ExpectedSha256 = "8f30682ee198855440d2a7fe070d5d3653793b2d01bb8c85eea88f93bbe7c8b9";
+    public const string ExpectedSha256 = "3d017d140f8036abbadb1d66da82511a79db26312e46b2df03f19ec89f5cec1f";
     public static string CorePath => Path.Combine(AppContext.BaseDirectory, "core", "sing-box.exe");
     public static FileStream OpenVerifiedCore()
     {

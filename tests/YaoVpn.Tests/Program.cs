@@ -15,6 +15,11 @@ public static class Program
     {
         try
         {
+            if (args is ["--google-diagnostic"])
+            {
+                await GoogleDiagnostics.RunAsync();
+                return 0;
+            }
             if (args is ["--automatic-routing"])
             {
                 await AutomaticRoutingTests.RunAsync();
@@ -67,6 +72,7 @@ public static class Program
             await IpcSecurityTests.RunAsync();
             await TrafficSecurityTests.RunAsync();
             await AutomaticRoutingTests.RunAsync();
+            await DnsFallbackTests.RunAsync();
             await GeneratedConfigTests.RunAsync();
             using (BinaryTrust.OpenVerifiedCore()) { }
             var name = "test-" + Guid.NewGuid().ToString("N") + ".dpapi";
@@ -113,7 +119,7 @@ public static class Program
         catch (Exception e)
         {
             // Test assertions contain no provider data. Never emit arbitrary core output/config/exception payloads.
-            Console.Error.WriteLine($"FAIL ({e.GetType().Name}): " + (args.Contains("--check-private") || args.Contains("--live") ? "private verification failed; no credentials logged" : e.Message));
+            Console.Error.WriteLine($"FAIL ({e.GetType().Name}): " + (args.Contains("--check-private") || args.Contains("--live") || args.Contains("--google-diagnostic") ? "private verification failed; no credentials logged" : e.Message));
             return 1;
         }
     }

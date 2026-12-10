@@ -211,9 +211,11 @@ public static class ParserTests
         var dns = root.GetProperty("dns");
         Assert(dns.GetProperty("final").GetString() == "secure-dns", "General DNS defaults to secure VPN resolver.");
         Assert(dns.GetProperty("reverse_mapping").GetBoolean() && dns.GetProperty("cache_capacity").GetInt32() == 1024, "Bounded DNS reverse mapping supports domain rules without decrypting application content.");
-        Assert(dns.GetProperty("rules").GetArrayLength() == 1
-            && dns.GetProperty("rules")[0].GetProperty("domain")[0].GetString() == ConfigBuilder.VpnHealthHost
-            && dns.GetProperty("rules")[0].GetProperty("server").GetString() == "secure-dns", "The sole default DNS rule reserves the exact VPN health hostname; provider rules cannot select bootstrap.");
+        Assert(dns.GetProperty("rules").GetArrayLength() == 3
+            && dns.GetProperty("rules")[1].GetProperty("domain")[0].GetString() == ConfigBuilder.VpnHealthHost
+            && dns.GetProperty("rules")[1].GetProperty("server").GetString() == "secure-dns"
+            && dns.GetProperty("rules")[2].GetProperty("query_type")[0].GetString() == "AAAA"
+            && dns.GetProperty("rules")[2].GetProperty("action").GetString() == "predefined", "VPN DNS keeps the health lookup reserved and suppresses unusable IPv6 answers for TUN clients.");
         var bootstrap = dns.GetProperty("servers")[0];
         Assert(bootstrap.GetProperty("type").GetString() == "https" && bootstrap.GetProperty("server").GetString() == "1.1.1.1" && !bootstrap.TryGetProperty("detour", out _) && bootstrap.GetProperty("tls").GetProperty("server_name").GetString() == "cloudflare-dns.com", "VPN server bootstrapping uses separately authenticated DoH with the typed DNS direct dialer.");
         var secure = dns.GetProperty("servers")[1];
@@ -239,8 +241,8 @@ public static class ParserTests
         Assert(rules[3].GetProperty("domain_suffix")[0].GetString() == "vpn.example.com" && rules[3].GetProperty("outbound").GetString() == "vpn", "Specific VPN subdomains precede a parent direct suffix.");
         Assert(rules[4].GetProperty("domain_suffix")[0].GetString() == "example.com" && rules[4].GetProperty("outbound").GetString() == "direct", "User direct suffixes are canonicalized and explicit.");
         var dns = root.GetProperty("dns");
-        Assert(dns.GetProperty("final").GetString() == "secure-dns" && dns.GetProperty("rules")[1].GetProperty("server").GetString() == "secure-dns"
-            && dns.GetProperty("rules")[2].GetProperty("server").GetString() == "bootstrap", "DNS follows the same specificity and user-selected route after the reserved health lookup.");
+        Assert(dns.GetProperty("final").GetString() == "secure-dns" && dns.GetProperty("rules")[3].GetProperty("server").GetString() == "secure-dns"
+            && dns.GetProperty("rules")[4].GetProperty("server").GetString() == "bootstrap", "DNS follows the same specificity and user-selected route after the reserved health lookup.");
         var direct = root.GetProperty("outbounds")[1];
         Assert(direct.GetProperty("type").GetString() == "direct" && direct.GetProperty("domain_resolver").GetString() == "bootstrap", "Direct DNS is scoped to the approved direct route.");
 
@@ -254,7 +256,7 @@ public static class ParserTests
         var healthRoute = health.RootElement.GetProperty("route").GetProperty("rules")[2];
         Assert(healthRoute.GetProperty("domain")[0].GetString() == ConfigBuilder.VpnHealthHost
             && !healthRoute.TryGetProperty("domain_suffix", out _) && healthRoute.GetProperty("outbound").GetString() == "vpn"
-            && health.RootElement.GetProperty("dns").GetProperty("rules")[0].GetProperty("server").GetString() == "secure-dns",
+            && health.RootElement.GetProperty("dns").GetProperty("rules")[1].GetProperty("server").GetString() == "secure-dns",
             "An exact reserved health route and DNS lookup precede both parent and exact direct exceptions.");
         Throws<FormatException>(() => ConfigBuilder.Build(node, true, policy: new("block", [], [])));
         Throws<FormatException>(() => ConfigBuilder.Build(node, true, policy: new("vpn", ["https://example.com/path"], [])));

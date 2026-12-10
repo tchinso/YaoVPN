@@ -12,14 +12,21 @@ internal static class ServerCatalogTests
         var entries = ServerCatalog.Create(new[]
         {
             Node("US 1", 1), Node("Singapore 2", 2), Node("🇯🇵 Tokyo 10", 3), Node("香港 1", 4),
-            Node("剩余流量：99 GB", 5), Node("JP 2", 6), Node("中国 1", 7), Node("台湾 1", 8), Node("JP 10", 9)
+            Node("剩余流量：99 GB", 5), Node("JP 2", 6), Node("中国 1", 7), Node("台湾 1", 8), Node("JP 10", 9),
+            Node("马来西亚 1", 10), Node("🇲🇾 Kuala Lumpur 2", 11), Node("中国香港 2", 12)
         });
         Require(!entries[0].IsConnectable && entries[0].DisplayName.Contains("剩余", StringComparison.Ordinal), "Subscription information must sort first without being connectable.");
-        Require(entries.Skip(1).Take(3).All(entry => entry.CountryCode == "JP"), "Japan sorts before China/Hong Kong/Singapore/others.");
+        Require(entries.Skip(1).Take(3).All(entry => entry.CountryCode == "JP"), "Japan sorts first among connectable servers.");
+        var tw = entries.ToList().FindIndex(entry => entry.CountryCode == "TW");
         var cn = entries.ToList().FindIndex(entry => entry.CountryCode == "CN");
         var hk = entries.ToList().FindIndex(entry => entry.CountryCode == "HK");
         var sg = entries.ToList().FindIndex(entry => entry.CountryCode == "SG");
-        Require(cn < sg && hk < sg && entries[^1].CountryCode is "US" or "TW", "China/Hong Kong share the requested bucket while retaining distinct country metadata.");
+        var my = entries.ToList().FindIndex(entry => entry.CountryCode == "MY");
+        var us = entries.ToList().FindIndex(entry => entry.CountryCode == "US");
+        Require(tw > 0 && tw < cn && tw < hk && cn < sg && hk < sg && sg < my && my < us,
+            "Taiwan, China/Hong Kong, Singapore, Malaysia and others follow Japan in the requested order.");
+        Require(entries.Where(entry => entry.CountryCode == "MY").All(entry => entry.GroupLabel == "말레이시아"), "Malaysia names and flags share one group.");
+        Require(ServerCatalog.GetCountryCode("中国香港 2") == "HK", "A combined China/Hong Kong label retains its more specific location.");
         Require(entries.ToList().FindIndex(entry => entry.DisplayName == "JP 2") < entries.ToList().FindIndex(entry => entry.DisplayName == "JP 10"), "Numbered Japan servers use natural numeric order.");
         Require(ServerCatalog.SelectDefault(entries)?.CountryCode == "JP", "First startup prefers a real Japan server, never the quota banner.");
         Require(ServerCatalog.SelectDefault(entries, "2")?.Node.Id == "2", "Refreshing preserves an existing deliberate selection.");
@@ -38,6 +45,11 @@ internal static class ServerCatalogTests
         Require(ServerCatalog.GetCountryCode("USJP gateway") == null && ServerCatalog.GetCountryCode("US / JP 1") == null, "Embedded and conflicting country markers must not be guessed as Japan.");
         Require(ServerCatalog.GetCountryCode("🇯🇵 provider JP 01") == "JP" && ServerCatalog.GetCountryCode("日本 1") == "JP" && ServerCatalog.GetCountryCode("일본 2") == "JP", "Flags and multilingual provider labels are recognized.");
         Require(!ServerCatalog.IsInformation("JP 10Gbps") && ServerCatalog.IsInformation("Remaining data: 99 GB"), "Link speed is not subscription quota metadata.");
+        Require(ServerCatalog.FormatInformation("剩余流量：12.34 GB") == "남은 트래픽: 12.34 GB"
+            && ServerCatalog.FormatInformation("距离下次重置剩余：12 天") == "다음 트래픽 초기화: 12일 후"
+            && ServerCatalog.FormatInformation("套餐到期：2027-01-02") == "구독 만료일: 2027-01-02",
+            "Provider traffic, reset and expiry notices are shown with their original values and clear Korean labels.");
+        Require(ServerCatalog.FormatInformation("Remaining data: 99 GB") == "Remaining data: 99 GB", "Unrecognized notice formats remain visible without guessing their meaning.");
 
         var template = """
             {"type":"anytls","tag":"TAG","server":"example.com","server_port":443,"password":"fixture","tls":{"enabled":true}}
@@ -64,7 +76,7 @@ internal static class ServerCatalogTests
                 .First(rule => rule.TryGetProperty("domain", out var domains) && domains.EnumerateArray().Any(domain => domain.GetString() == ConfigBuilder.VpnDiagnosticHost));
             Require(route.GetProperty("outbound").GetString() == "vpn", "The dedicated egress diagnostic cannot accidentally follow a general direct website rule.");
             var dns = config.RootElement.GetProperty("dns").GetProperty("rules").EnumerateArray()
-                .First(rule => rule.TryGetProperty("domain", out var domains) && domains.EnumerateArray().Any(domain => domain.GetString() == ConfigBuilder.VpnDiagnosticHost));
+                .First(rule => rule.TryGetProperty("server", out _) && rule.TryGetProperty("domain", out var domains) && domains.EnumerateArray().Any(domain => domain.GetString() == ConfigBuilder.VpnDiagnosticHost));
             Require(dns.GetProperty("server").GetString() == "secure-dns", "The diagnostic's DNS follows its forced VPN path.");
         }
         Console.WriteLine("PASS: fixed server groups/numeric order, quota clone preservation, dedicated VPN-country diagnostics");

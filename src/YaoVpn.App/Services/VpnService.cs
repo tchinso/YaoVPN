@@ -184,7 +184,8 @@ public sealed class VpnService : IAsyncDisposable
             var result = SubscriptionParser.Parse(json);
             await Task.Run(() => PrivateStorage.Save("subscription.dpapi", JsonSerializer.Serialize(new SavedSubscription(uri.AbsoluteUri, json))), cancellationToken);
             SavedUrl = uri.AbsoluteUri;
-            Set("OFF", $"서버 {result.Nodes.Count}개를 불러왔습니다. 연결할 서버를 선택해 주세요.");
+            var connectable = result.Nodes.Count(node => !ServerCatalog.IsInformation(node.DisplayName));
+            Set("OFF", $"서버 {connectable}개를 불러왔습니다. 연결할 서버를 선택해 주세요.");
             return result;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

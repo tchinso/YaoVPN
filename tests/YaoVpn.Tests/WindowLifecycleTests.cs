@@ -87,6 +87,23 @@ internal static class WindowLifecycleTests
                 if (mode.SelectedIndex != 1 || !hint.Text.Contains("관리자 권한", StringComparison.Ordinal)
                     || !hint.Text.Contains("UDP", StringComparison.Ordinal))
                     throw new Exception("The initial window did not select TUN with its matching hint.");
+                var setServers = typeof(MainWindow).GetMethod("SetServers", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var japan = new VpnNode("jp", "JP 1", "vless", "1.1.1.1", 443, "");
+                VpnNode Notice(string id, string label) => new(id, label, "vless", "1.1.1.1", 443, "");
+                setServers.Invoke(window, [new SubscriptionResult([
+                    Notice("quota", "剩余流量：12.34 GB"), Notice("reset", "距离下次重置剩余：12 天"),
+                    Notice("expiry", "套餐到期：2027-01-02"), japan
+                ], 0)]);
+                var notices = (ItemsControl)window.FindName("SubscriptionInfoPanel");
+                var servers = (ComboBox)window.FindName("ServerBox");
+                if (notices.Visibility != Visibility.Visible || notices.Items.Count != 3 || servers.Items.Count != 1
+                    || servers.SelectedItem is not ServerEntry { Node.Id: "jp" }
+                    || !notices.Items.Cast<string>().Any(text => text == "다음 트래픽 초기화: 12일 후"))
+                    throw new Exception("Subscription information was not separated from the selectable server list.");
+                setServers.Invoke(window, [new SubscriptionResult([japan], 0)]);
+                if (notices.Visibility != Visibility.Collapsed || notices.Items.Count != 0
+                    || servers.SelectedItem is not ServerEntry { Node.Id: "jp" })
+                    throw new Exception("Refreshing without notices did not clear the summary or preserve the selection.");
                 var cleanupAttempted = false;
                 service.StatusChanged += status =>
                 {
